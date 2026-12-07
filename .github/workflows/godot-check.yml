@@ -1,0 +1,32 @@
+name: Godot validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Import and parse Godot project
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download Godot 4.4.1
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -O godot.zip
+          unzip -q godot.zip -d godot
+          chmod +x godot/Godot_v4.4.1-stable_linux.x86_64
+          echo "$PWD/godot" >> "$GITHUB_PATH"
+
+      - name: Validate project and import resources
+        run: godot --headless --editor --path . --quit
+
+      - name: Run project headlessly
+        run: timeout 20s godot --headless --path . --quit-after 3
