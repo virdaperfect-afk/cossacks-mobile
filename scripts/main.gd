@@ -20,7 +20,7 @@ func _ready() -> void:
 	_spawn_unit(Vector3(-1, 0.65, 1), Color(0.20, 0.48, 0.95))
 	_spawn_unit(Vector3(1, 0.65, 0), Color(0.20, 0.48, 0.95))
 	_spawn_unit(Vector3(3, 0.65, 1), Color(0.20, 0.48, 0.95))
-	_update_status("Выбери отряд касанием или левой кнопкой мыши. Перемещение — правой кнопкой.")
+	_update_status("Коснись отряда, затем коснись земли для приказа. Перетаскивай пустое место для движения камеры.")
 
 func _build_world() -> void:
 	var environment := WorldEnvironment.new()
@@ -141,7 +141,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			last_pointer = event.position
 			touch_moved = false
 		elif not touch_moved:
-			_select_at(event.position)
+			_handle_touch_tap(event.position)
 	elif event is InputEventScreenDrag:
 		if event.index == 0:
 			var delta := event.position - last_pointer
@@ -150,11 +150,23 @@ func _unhandled_input(event: InputEvent) -> void:
 			camera.position.z -= delta.y * 0.035
 			last_pointer = event.position
 
-func _select_at(screen_position: Vector2) -> void:
+func _raycast_at(screen_position: Vector2) -> Dictionary:
 	var origin := camera.project_ray_origin(screen_position)
 	var direction := camera.project_ray_normal(screen_position)
 	var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * 200.0)
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	return get_world_3d().direct_space_state.intersect_ray(query)
+
+func _handle_touch_tap(screen_position: Vector2) -> void:
+	var hit := _raycast_at(screen_position)
+	if hit and hit.collider is Node and hit.collider.get_meta("is_unit", false):
+		_select_at(screen_position)
+	elif not selected_units.is_empty():
+		_move_selected(screen_position)
+	else:
+		_update_status("Сначала коснись своего отряда, затем коснись места назначения.")
+
+func _select_at(screen_position: Vector2) -> void:
+	var hit := _raycast_at(screen_position)
 	if hit and hit.collider is Node and hit.collider.get_meta("is_unit", false):
 		var unit: Node3D = hit.collider
 		if not Input.is_key_pressed(KEY_SHIFT):
@@ -168,11 +180,9 @@ func _select_at(screen_position: Vector2) -> void:
 
 func _move_selected(screen_position: Vector2) -> void:
 	if selected_units.is_empty(): return
-	var origin := camera.project_ray_origin(screen_position)
-	var direction := camera.project_ray_normal(screen_position)
-	var plane := Plane(Vector3.UP, 0.0)
-	var point = plane.intersects_ray(origin, direction)
-	if point == null: return
+	var hit := _raycast_at(screen_position)
+	if hit.is_empty(): return
+	var point: Vector3 = hit.position
 	for i in selected_units.size():
 		var offset := Vector3(float(i % 3) * 1.2, 0, float(i / 3) * 1.2)
 		selected_units[i].set_meta("move_target", point + offset)
