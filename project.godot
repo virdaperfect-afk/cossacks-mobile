@@ -13,7 +13,9 @@ textures/default_filters/use_nearest_mipmap_filter=false
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=720
+window/handheld/orientation=1
 window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
 
 [input]
 camera_pan_left={
@@ -32,3 +34,6 @@ camera_pan_back={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":83)]
 }
+
+[input_devices]
+pointing/emulate_mouse_from_touch=true
