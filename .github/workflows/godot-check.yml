@@ -23,6 +23,7 @@ jobs:
           wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -O godot.zip
           unzip -q godot.zip -d godot
           chmod +x godot/Godot_v4.4.1-stable_linux.x86_64
+          ln -s "$PWD/godot/Godot_v4.4.1-stable_linux.x86_64" "$PWD/godot/godot"
           echo "$PWD/godot" >> "$GITHUB_PATH"
 
       - name: Validate project and import resources
